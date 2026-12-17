@@ -32,6 +32,6 @@ jobs:
         with:
           name: RotationPilot-signed
           path: |
-            build/native/RotationPilot-0.1.1.apk
-            build/native/RotationPilot-0.1.1.apk.signing.txt
+            build/native/RotationPilot-0.2.0.apk
+            build/native/RotationPilot-0.2.0.apk.signing.txt
             build/native/SHA256SUMS.txt

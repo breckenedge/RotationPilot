@@ -22,7 +22,11 @@ import android.widget.*;
 public final class MainActivity extends Activity {
     private static final int BG=0xff101A22, PANEL=0xff1C2A33, GREEN=0xff78DCC1, TEXT=0xffE8F3F1, MUTED=0xffACC1C4;
     private LinearLayout body;
-    private TextView status, readiness, errorStatus;
+    private TextView status, readiness, errorStatus, systemStatus;
+    private final rikka.shizuku.Shizuku.OnRequestPermissionResultListener permissionListener = (code, grant) -> {
+        if (code == 101 && grant == PackageManager.PERMISSION_GRANTED) toast("Shizuku authorized. Choose system landscape.");
+        updateStatus();
+    };
     private Mode pending = Mode.SYSTEM;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable poll = new Runnable() {
@@ -40,7 +44,12 @@ public final class MainActivity extends Activity {
     private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        rikka.shizuku.Shizuku.addRequestPermissionResultListener(permissionListener);
         if (b != null) pending = Mode.parse(b.getString("pending"));
+    }
+    @Override protected void onDestroy() {
+        rikka.shizuku.Shizuku.removeRequestPermissionResultListener(permissionListener);
+        super.onDestroy();
     }
     @Override public void onSaveInstanceState(Bundle b) {
         b.putString("pending", pending.name());
@@ -76,6 +85,10 @@ public final class MainActivity extends Activity {
     }
     private void toast(String s) { Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
     private void choose(Mode mode) {
+        if (SystemRotation.saved(this) || SystemRotation.busy()) {
+            toast("Restore system-level rotation before switching overlay modes.");
+            return;
+        }
         if (mode == Mode.SYSTEM) {
             pending = Mode.SYSTEM;
             State.setMode(this, mode);
@@ -117,6 +130,9 @@ public final class MainActivity extends Activity {
         boolean active = State.experimental(this) ? LockScreenService.active() : RotationService.active();
         status.setText(pending != Mode.SYSTEM ? "Waiting to apply " + pending.label :
             m == Mode.SYSTEM ? "System controls rotation" : active ? m.label + " · overlay attached" : m.label + " · starting");
+        if (SystemRotation.saved(this)) status.setText("System-level rotation · restore record saved");
+        if (systemStatus != null) systemStatus.setText(SystemRotation.readiness() +
+            (SystemRotation.busy() ? " · working" : SystemRotation.saved(this) ? " · restore available" : ""));
         readiness.setText(State.readiness(this));
         errorStatus.setText(State.error(this));
         errorStatus.setVisibility(State.error(this).isEmpty() ? View.GONE : View.VISIBLE);
@@ -150,6 +166,14 @@ public final class MainActivity extends Activity {
             .setMessage("This uses an accessibility overlay without reading window content, gestures, screenshots or keys. It might still fail on the secure Motorola lock screen. You can disable it at any time in Accessibility settings.")
             .setNegativeButton("Cancel",null).setPositiveButton("Select",(d,w)->switchBackend(true)).show()),8);
 
+        add(text("System-level rotation (experimental)",18,TEXT,true),24);
+        add(text("For secure lock screens that ignore overlays. Requires the open-source Shizuku app running in ADB-shell mode. Affects the whole display, can persist after reboot, and does not change your PIN or lock security. Restore before uninstalling.",14,MUTED,false),6);
+        systemStatus=text("",15,GREEN,true); add(systemStatus,8);
+        add(button("Authorize Shizuku",false,this::authorizeShizuku),8);
+        add(button("System landscape",false,()->confirmSystem(1)),8);
+        add(button("System reverse landscape",false,()->confirmSystem(3)),8);
+        add(button("Restore original system rotation",false,()->runSystem(-1)),8);
+
         Switch boot=new Switch(this); boot.setText("Restore on restart"); boot.setTextColor(TEXT); boot.setChecked(State.boot(this));
         boot.setOnCheckedChangeListener((b,on)->State.prefs(this).edit().putBoolean(State.BOOT,on).apply()); add(boot,20);
         if (Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
@@ -160,7 +184,38 @@ public final class MainActivity extends Activity {
         setContentView(scroll);
         updateStatus();
     }
+    private void authorizeShizuku() {
+        try {
+            if (!rikka.shizuku.Shizuku.pingBinder()) {
+                new AlertDialog.Builder(this).setTitle("Start Shizuku first")
+                    .setMessage("Install Shizuku from its official GitHub releases. On Android 11+, start it using Wireless debugging. Then return here and authorize RotationPilot.")
+                    .setPositiveButton("OK",null).show(); return;
+            }
+            if (rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) toast(SystemRotation.readiness());
+            else rikka.shizuku.Shizuku.requestPermission(101);
+        } catch (Exception e) { toast("Shizuku unavailable: " + e.getMessage()); }
+    }
+    private void confirmSystem(int rotation) {
+        if (!"Shizuku ready".equals(SystemRotation.readiness())) { authorizeShizuku(); return; }
+        new AlertDialog.Builder(this).setTitle("Force system landscape?")
+            .setMessage("This changes Android's display rotation policy, including apps that request portrait. The original settings are saved. The change may persist after reboot. Motorola lock-screen behavior still needs testing.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Apply",(d,w)->runSystem(rotation)).show();
+    }
+    private void runSystem(int rotation) {
+        if (rotation == -1 && !SystemRotation.saved(this)) { toast("No saved system rotation settings."); return; }
+        if (SystemRotation.busy()) { toast("Wait for the current rotation operation."); return; }
+        pending = Mode.SYSTEM;
+        State.setMode(this, Mode.SYSTEM);
+        SystemRotation.run(this,rotation,message->{
+            if (!isFinishing() && !isDestroyed()) {
+                render();
+                new AlertDialog.Builder(this).setTitle("System rotation result").setMessage(message).setPositiveButton("OK",null).show();
+            }
+        });
+        updateStatus();
+    }
     private void switchBackend(boolean experimental) {
+        if (SystemRotation.saved(this) || SystemRotation.busy()) { toast("Restore system rotation first."); return; }
         pending = Mode.SYSTEM;
         State.setMode(this,Mode.SYSTEM);
         State.prefs(this).edit().putBoolean(State.EXPERIMENT,experimental).apply();

@@ -1,17 +1,28 @@
 # RotationPilot
 
-A small, original, offline Android rotation controller built for phones such as the Moto G Play (2024). It requests a global orientation without root, Shizuku, analytics, ads, or runtime dependencies.
+A small, original, offline Android rotation controller built for phones such as the Moto G Play (2024). It requests a global orientation without root, analytics or ads. Ordinary overlays do not require Shizuku; the optional system-level mechanism uses the official Shizuku API.
 
-**Status:** 0.1.1 experimental. Compiles for Android 8.0–16 (min API 26, target API 36). Secure lock screen rotation is not guaranteed: Motorola or Android System UI may ignore either mechanism. This project does not change lock screen authentication, replace the lock screen, dismiss keyguard, or bypass Android security.
+**Status:** 0.2.0 experimental. Compiles for Android 8.0–16 (min API 26, target API 36). Secure lock screen rotation is not guaranteed: Motorola or Android System UI may ignore the mechanisms. This project does not change lock screen authentication, replace the lock screen, dismiss keyguard, or bypass Android security.
 
 ## Download
 
-[Download the signed 0.1.1 APK](https://github.com/breckenedge/RotationPilot/releases/download/v0.1.1/RotationPilot-0.1.1.apk).
+[Download the signed 0.2.0 APK](https://github.com/breckenedge/RotationPilot/releases/download/v0.2.0/RotationPilot-0.2.0.apk).
 
-- [SHA-256 checksum](releases/0.1.1/SHA256SUMS.txt)
-- [APK signing verification](releases/0.1.1/signing.txt)
+- [SHA-256 checksum](releases/0.2.0/SHA256SUMS.txt)
+- [APK signing verification](releases/0.2.0/signing.txt)
 
 This test build was compiled from this source and signed with a dedicated RSA 3072-bit certificate. The certificate fingerprint and hash are documented alongside it. The private signing key is not in this repository. The application ID retains its original namespace, `io.github.bockets.rotationpilot`, for update compatibility.
+
+## 0.2.0 — system-level lock-screen experiment
+
+The firmware may ignore both overlay modes. AOSP WindowManager supports fixed-to-user rotation, evaluated before app orientation requests. The new separate mode uses Android's own window-manager shell commands via Shizuku (ADB shell UID only, no root). It does not change the keyguard or authentication. The Moto G Play (2024) has not been physically tested.
+
+1. Install [official Shizuku](https://github.com/RikkaApps/Shizuku/releases) and start it in Wireless debugging mode following [its official instructions](https://shizuku.rikka.app/guide/setup/).
+2. Open RotationPilot, tap **Authorize Shizuku**, and grant permission.
+3. Tap **System landscape** (or reverse landscape), confirm, and wait for a verified result. Lock and wake the phone, and confirm the PIN screen works normally.
+4. Tap **Restore original system rotation** to undo the global policy. Do this before uninstalling RotationPilot. Shizuku may need restarting after a reboot before restore works.
+
+The new mode queries the current settings before changing them, saves a restore record, permits only a fixed list of rotation commands, checks the resulting values, and attempts rollback if apply fails. If the system reports an unsupported response, it will refuse to change settings. A verified system setting is not a guarantee that a vendor's lock screen renders in landscape. Fixed rotation affects all apps and may persist after restart. If you lose the restore capability, normal Android defaults can be manually reset via ADB: `adb shell wm fixed-to-user-rotation default` followed by `adb shell wm user-rotation free` (not an exact restoration of a previously customized setting).
 
 ## 0.1.1 troubleshooting
 
@@ -36,14 +47,14 @@ A status of “requested” is not a claim that Android accepted the orientation
 - Optional accessibility mechanism: a window with the same input restrictions. The configuration disables window content, gesture, key-filter and screenshot capabilities. The callback ignores all accessibility events. No package names or screen contents are stored.
 - Notifications are optional; the foreground service has a persistent notification.
 - Receive boot completion is used only for restoration/reset. Backup is disabled.
-- Settings are local preferences. No SDKs or network code.
+- Settings are local preferences. No network code. The optional Shizuku SDK is pinned to 13.1.5 and its MIT license is included in the APK.
 - The overlay service and receiver are not exported; the accessibility service and Quick Settings tile are protected by system binding permissions.
 
-Neither overlay can guarantee a secure-lock-screen orientation. Don't install unverified binaries. The app has not yet been exercised on a physical Moto device.
+Neither overlay nor system-level mode can guarantee a secure-lock-screen orientation on vendor firmware. Don't install unverified binaries. The app has not yet been exercised on a physical Moto device.
 
 ## Build and test
 
-Requirements: JDK 17 or newer, Android SDK Platform 36, Build Tools 36.0.0, bash, zip, Python 3. With zero dependencies the auditable native build needs no Maven downloads.
+Requirements: JDK 17 or newer, Android SDK Platform 36, Build Tools 36.0.0, bash, zip, Python 3. The native build fetches four pinned Shizuku AARs and a compile-time annotation JAR, verifies SHA-256 hashes, and otherwise uses the SDK directly.
 
     export JAVA_HOME=/path/to/jdk
     export ANDROID_HOME=/path/to/android-sdk

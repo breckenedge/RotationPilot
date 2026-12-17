@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">RotationPilot</string>
+    <string name="accessibility_name">RotationPilot · experimental rotation</string>
+    <string name="accessibility_description">Optional orientation-only overlay. Does not read screen content, inspect apps, record keystrokes, perform gestures, or send data. Motorola firmware may still refuse lock screen rotation.</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#101A22</item>
+        <item name="android:navigationBarColor">#101A22</item>
+        <item name="android:colorAccent">#78DCC1</item>
+        <item name="android:windowBackground">#101A22</item>
+    </style>
+</resources>

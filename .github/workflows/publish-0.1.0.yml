@@ -1,0 +1,31 @@
+name: Publish verified 0.1.0 APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-0.1.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check APK checksum
+        working-directory: releases/0.1.0
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Publish initial release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            echo "Release already exists. Not overwriting."
+            exit 0
+          fi
+          gh release create v0.1.0 \
+            releases/0.1.0/RotationPilot-0.1.0.apk \
+            releases/0.1.0/SHA256SUMS.txt \
+            releases/0.1.0/signing.txt \
+            --target "$GITHUB_SHA" --title "RotationPilot 0.1.0" --prerelease \
+            --notes "Initial experimental build. APK signed with a dedicated RSA-3072 release certificate; checksum and signing report included. Secure Motorola lock-screen rotation requires device testing."

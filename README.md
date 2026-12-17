@@ -1,60 +1,58 @@
 # RotationPilot
 
-A small, original, offline Android rotation controller built for phones such as the Moto G Play (2024). It requests a global orientation without root, analytics or ads. Ordinary overlays do not require Shizuku; the optional system-level mechanism uses the official Shizuku API.
+Original, offline Android orientation control. **Zero third-party application dependencies.** No helper app, root, Internet permission, analytics or ads.
 
-**Status:** 0.2.0 experimental. Compiles for Android 8.0–16 (min API 26, target API 36). Secure lock screen rotation is not guaranteed: Motorola or Android System UI may ignore the mechanisms. This project does not change lock screen authentication, replace the lock screen, dismiss keyguard, or bypass Android security.
+**0.3.0 experimental:** Android 8.0–16 (min API 26, target API 36). This release removes the external helper integration and replaces it with Android's public rotation settings. Secure lock-screen support remains firmware-dependent; a physical Moto G Play (2024) test has not yet been performed.
 
 ## Download
 
-[Download the signed 0.2.0 APK](https://github.com/breckenedge/RotationPilot/releases/download/v0.2.0/RotationPilot-0.2.0.apk).
+[Signed RotationPilot 0.3.0 APK](https://github.com/breckenedge/RotationPilot/releases/download/v0.3.0/RotationPilot-0.3.0.apk)
 
-- [SHA-256 checksum](releases/0.2.0/SHA256SUMS.txt)
-- [APK signing verification](releases/0.2.0/signing.txt)
+- [SHA-256 checksum](releases/0.3.0/SHA256SUMS.txt)
+- [Signing verification](releases/0.3.0/signing.txt)
 
-This test build was compiled from this source and signed with a dedicated RSA 3072-bit certificate. The certificate fingerprint and hash are documented alongside it. The private signing key is not in this repository. The application ID retains its original namespace, `io.github.bockets.rotationpilot`, for update compatibility.
+The release uses the existing dedicated RSA 3072-bit signing key and original app ID `io.github.bockets.rotationpilot`. Install over an earlier version. The private signing key is not in the repository. Version 0.2.0 is historical and has a helper dependency; use 0.3.0 instead.
 
-## 0.2.0 — system-level lock-screen experiment
+## Native system rotation
 
-The firmware may ignore both overlay modes. AOSP WindowManager supports fixed-to-user rotation, evaluated before app orientation requests. The new separate mode uses Android's own window-manager shell commands via Shizuku (ADB shell UID only, no root). It does not change the keyguard or authentication. The Moto G Play (2024) has not been physically tested.
+1. Open RotationPilot and select **Allow modify system settings**.
+2. Grant the permission in Android settings, then return to RotationPilot.
+3. Select **System landscape**, **System reverse landscape**, or **System portrait**. The app saves the existing auto-rotate and rotation angle before writing and verifies the values.
+4. Tap **Restore original angle and auto-rotate** before uninstalling or using an overlay.
 
-1. Install [official Shizuku](https://github.com/RikkaApps/Shizuku/releases) and start it in Wireless debugging mode following [its official instructions](https://shizuku.rikka.app/guide/setup/).
-2. Open RotationPilot, tap **Authorize Shizuku**, and grant permission.
-3. Tap **System landscape** (or reverse landscape), confirm, and wait for a verified result. Lock and wake the phone, and confirm the PIN screen works normally.
-4. Tap **Restore original system rotation** to undo the global policy. Do this before uninstalling RotationPilot. Shizuku may need restarting after a reboot before restore works.
+Android's public `Settings.System.USER_ROTATION` and `ACCELEROMETER_ROTATION` settings do not normally override every app or lock-screen orientation request. For devices that ignore those requests, a one-time privileged policy change is required.
 
-The new mode queries the current settings before changing them, saves a restore record, permits only a fixed list of rotation commands, checks the resulting values, and attempts rollback if apply fails. If the system reports an unsupported response, it will refuse to change settings. A verified system setting is not a guarantee that a vendor's lock screen renders in landscape. Fixed rotation affects all apps and may persist after restart. If you lose the restore capability, normal Android defaults can be manually reset via ADB: `adb shell wm fixed-to-user-rotation default` followed by `adb shell wm user-rotation free` (not an exact restoration of a previously customized setting).
+### One-time lock-screen setup (optional, requires a computer)
 
-## 0.1.1 troubleshooting
+Use [official Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools), enable USB debugging, connect the unlocked phone to a trusted computer, and authorize that computer. Run:
 
-Selecting a rotation mechanism does not grant Android permission. This update shows the real permission and binding status, opens the appropriate Settings screen when a mode is tapped, remembers the requested mode while Settings is open, and applies it when Android grants access. A visible overlay-attached status means the overlay was accepted, not that Android honored the rotation. If Android rejects foreground-service startup or an overlay, the failure type is displayed locally.
+    adb devices
+    adb shell wm fixed-to-user-rotation
+    adb shell wm fixed-to-user-rotation enabled
 
-On Android 11 and later, the display-over-other-apps Settings page may show a list; select RotationPilot and enable it. If the optional accessibility service is blocked as a restricted setting, only if you trust this signed APK, review Android's App info > More > Allow restricted settings, then return to Accessibility and enable RotationPilot. See [Android Help](https://support.google.com/android/answer/12623953).
+Record the output from the second command (default, enabled, or disabled) before running the last command. If the query fails, do not proceed. Disconnect and disable USB debugging once setup is complete. On AOSP this forces the display to follow the user angle rather than app requests; the native app can then change that angle without ADB running, root, or a helper app. This policy can persist across reboot and affects all apps. Test the lock screen and PIN entry. Motorola firmware might still impose a different layout.
 
-## Usage
+To undo, restore the original angle and auto-rotate in RotationPilot, then use the previously recorded policy, for example:
 
-1. Open RotationPilot. Select Standard overlay and grant Display over other apps.
-2. Choose Landscape or Sensor landscape. Test the home screen and then lock/wake the phone.
-3. If it does not rotate on the secure lock screen, release the lock using System default, then select Experimental accessibility overlay. Enable RotationPilot in the system Accessibility settings (a sideloaded app may be blocked by restricted settings; do not disable that protection unless you have reviewed and trust the installed build).
-4. Select Landscape again. If the secure lock screen remains portrait, the firmware may not honor app-driven orientation. Return to System default or disable the service.
-5. Add RotationPilot in Quick Settings to toggle the last orientation. Notification controls release the standard overlay. Optional restart restoration is off by default.
+    adb shell wm fixed-to-user-rotation default
 
-A status of “requested” is not a claim that Android accepted the orientation. If the service stops the normal system policy resumes.
+Use `enabled` or `disabled` instead if that was the prior value. The app cannot query or restore the privileged policy, and a readback of the two public rotation settings is not confirmation of lock-screen rotation. If upgrading after using the 0.2.0 helper, the app preserves its saved restore record and displays the appropriate policy restore command; an old auto-rotate-on record did not include the earlier angle.
 
-## Privacy & permissions
+## Overlay modes
 
-- No INTERNET, usage history, package enumeration, system-settings write, storage, microphone, camera, or location permission.
-- Standard mechanism: a tiny transparent, non-touchable and non-focusable orientation window, maintained by a foreground service.
-- Optional accessibility mechanism: a window with the same input restrictions. The configuration disables window content, gesture, key-filter and screenshot capabilities. The callback ignores all accessibility events. No package names or screen contents are stored.
-- Notifications are optional; the foreground service has a persistent notification.
-- Receive boot completion is used only for restoration/reset. Backup is disabled.
-- Settings are local preferences. No network code. The optional Shizuku SDK is pinned to 13.1.5 and its MIT license is included in the APK.
-- The overlay service and receiver are not exported; the accessibility service and Quick Settings tile are protected by system binding permissions.
+For ordinary apps/home screens, select Standard overlay, grant Display over other apps, and select a rotation mode. The optional accessibility overlay may work in additional situations but is not guaranteed to work on the secure lock screen. Both use non-touchable, non-focusable windows. Select System default to release overlays. The Quick Settings tile is overlay-only and is disabled while a native restore record exists.
 
-Neither overlay nor system-level mode can guarantee a secure-lock-screen orientation on vendor firmware. Don't install unverified binaries. The app has not yet been exercised on a physical Moto device.
+## Privacy and permissions
+
+- No INTERNET, storage, microphone, camera, location, usage history, or package enumeration permission.
+- Modify system settings is optional; only the two rotation settings are accessed by the native mode.
+- Optional accessibility service cannot retrieve window content, perform gestures, filter keys, or take screenshots; all events are ignored.
+- Foreground service notification, optional boot restoration for overlays, no backup.
+- No external SDK, exported provider, shell process, or hidden Android API.
 
 ## Build and test
 
-Requirements: JDK 17 or newer, Android SDK Platform 36, Build Tools 36.0.0, bash, zip, Python 3. The native build fetches four pinned Shizuku AARs and a compile-time annotation JAR, verifies SHA-256 hashes, and otherwise uses the SDK directly.
+Requirements: JDK 17+, Android SDK Platform 36, Build Tools 36.0.0, bash, zip, Python 3. The native build needs **no Maven downloads or third-party app dependencies**.
 
     export JAVA_HOME=/path/to/jdk
     export ANDROID_HOME=/path/to/android-sdk
@@ -62,26 +60,24 @@ Requirements: JDK 17 or newer, Android SDK Platform 36, Build Tools 36.0.0, bash
     bash scripts/test.sh
     bash scripts/build.sh
 
-The native build outputs `build/native/RotationPilot-unsigned.apk`. Android Studio users can also open this directory as a standard Gradle project (AGP 8.12.2 / Gradle 8.13).
+The native build outputs `build/native/RotationPilot-unsigned.apk`. Android Studio can also open the Gradle project.
 
 ## Sign for installation
 
-Create and protect a unique signing key once. Losing it means existing installs cannot be updated without uninstalling. Never commit key or password files.
+Use a dedicated release key. Never commit the key or its password.
 
     umask 077
     keytool -genkeypair -alias rotationpilot -keyalg RSA -keysize 3072 -validity 10000 -storetype PKCS12 -keystore ~/rotationpilot.p12
-    # Put the keystore password in a private file with mode 600.
     ROTATION_KEYSTORE=~/rotationpilot.p12 ROTATION_PASSWORD_FILE=~/rotationpilot-password.txt bash scripts/sign.sh
 
-The script verifies the APK and creates SHA256SUMS.txt and a signing report. Review the signer fingerprint before installing or upgrading. GitHub's signed release workflow only signs if both repository secrets ROTATION_KEYSTORE_B64 and ROTATION_KEYSTORE_PASSWORD are provided. The normal workflow builds an unsigned APK.
+The script verifies the APK and creates checksums and a signing report.
 
 ## Test plan
 
-- Unit checks: orientation constants, mode parsing; static permission and exported-component checks.
-- Device checks still required: home and secure lock screen in each rotation mode; PIN entry remains functional; screen off/on; notification release; Quick Settings toggle; permission revocation; app process death; optional boot restore.
-- Confirm System default releases every overlay and rotation behavior returns to Android's own settings.
-- Test on the Moto G Play (2024) firmware in particular before claiming lock-screen support.
+- Automated: mode mapping, native rotation value validation, legacy restore parsing, static permission and service boundaries, no third-party Gradle dependency declaration.
+- Device testing required: native settings apply/restore, secure lock screen and PIN entry, overlays, boot, permission revocation and loss of app process.
+- Test on the Moto G Play (2024) before claiming lock-screen support.
 
 ## License
 
-MIT. Original implementation, inspired by common Android orientation-control techniques. No source from other rotation utilities was copied.
+MIT. Original implementation; no source copied from other rotation utilities.

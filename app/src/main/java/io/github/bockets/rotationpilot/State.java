@@ -37,7 +37,7 @@ final class State {
         prefs(c).edit().putString(ERROR, message).putString(MODE, "SYSTEM").apply();
     }
     static boolean setMode(Context c, Mode mode) {
-        if (mode != Mode.SYSTEM && (SystemRotation.saved(c) || SystemRotation.busy() || !available(c))) return false;
+        if (mode != Mode.SYSTEM && (SystemRotation.saved(c) || !available(c))) return false;
         SharedPreferences.Editor edit = prefs(c).edit().remove(ERROR).putString(MODE, mode.name());
         if (mode != Mode.SYSTEM) edit.putString(LAST, mode.name());
         edit.apply();

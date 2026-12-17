@@ -2,16 +2,22 @@
 
 A small, original, offline Android rotation controller built for phones such as the Moto G Play (2024). It requests a global orientation without root, Shizuku, analytics, ads, or runtime dependencies.
 
-**Status:** 0.1.0 experimental. Compiles for Android 8.0–16 (min API 26, target API 36). Secure lock screen rotation is not guaranteed: Motorola or Android System UI may ignore either mechanism. This project does not change lock screen authentication, replace the lock screen, dismiss keyguard, or bypass Android security.
+**Status:** 0.1.1 experimental. Compiles for Android 8.0–16 (min API 26, target API 36). Secure lock screen rotation is not guaranteed: Motorola or Android System UI may ignore either mechanism. This project does not change lock screen authentication, replace the lock screen, dismiss keyguard, or bypass Android security.
 
 ## Download
 
-[Download the signed 0.1.0 APK](https://github.com/breckenedge/RotationPilot/raw/main/releases/0.1.0/RotationPilot-0.1.0.apk) (25 KB).
+[Download the signed 0.1.1 APK](https://github.com/breckenedge/RotationPilot/releases/download/v0.1.1/RotationPilot-0.1.1.apk).
 
-- [SHA-256 checksum](releases/0.1.0/SHA256SUMS.txt)
-- [APK signing verification](releases/0.1.0/signing.txt)
+- [SHA-256 checksum](releases/0.1.1/SHA256SUMS.txt)
+- [APK signing verification](releases/0.1.1/signing.txt)
 
 This test build was compiled from this source and signed with a dedicated RSA 3072-bit certificate. The certificate fingerprint and hash are documented alongside it. The private signing key is not in this repository. The application ID retains its original namespace, `io.github.bockets.rotationpilot`, for update compatibility.
+
+## 0.1.1 troubleshooting
+
+Selecting a rotation mechanism does not grant Android permission. This update shows the real permission and binding status, opens the appropriate Settings screen when a mode is tapped, remembers the requested mode while Settings is open, and applies it when Android grants access. A visible overlay-attached status means the overlay was accepted, not that Android honored the rotation. If Android rejects foreground-service startup or an overlay, the failure type is displayed locally.
+
+On Android 11 and later, the display-over-other-apps Settings page may show a list; select RotationPilot and enable it. If the optional accessibility service is blocked as a restricted setting, only if you trust this signed APK, review Android's App info > More > Allow restricted settings, then return to Accessibility and enable RotationPilot. See [Android Help](https://support.google.com/android/answer/12623953).
 
 ## Usage
 

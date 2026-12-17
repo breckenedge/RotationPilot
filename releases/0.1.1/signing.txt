@@ -1,0 +1,17 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=RotationPilot, O=RotationPilot
+Signer #1 certificate SHA-256 digest: fd96441809ab16dc5f53c387e16675a6ab374e9ec78374b53a4ee2ae7d20d1de
+Signer #1 certificate SHA-1 digest: 56ae4d1784abe19b0cb87dc1a4ba6781317bd8d0
+Signer #1 certificate MD5 digest: d20bdd52fd0f407b465cf0d119796384
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: 1203c181038d96dda138c8d23c380a9cbf2db0f3af1a16087ba57d5dcfe8d321
+Signer #1 public key SHA-1 digest: ac613b00165ac79208fccc56ab93e514ae3c91c5
+Signer #1 public key MD5 digest: 106c876b88416b6cbe1b4eef21ac99c7

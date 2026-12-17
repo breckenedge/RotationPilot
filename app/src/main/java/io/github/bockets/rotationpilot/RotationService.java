@@ -8,6 +8,8 @@ import android.view.WindowManager;
 
 public final class RotationService extends Service implements SharedPreferences.OnSharedPreferenceChangeListener {
     private OrientationOverlay overlay;
+    private static volatile boolean active;
+    static boolean active() { return active; }
     private static final String CHANNEL = "rotation_state";
     private static final String STOP = "io.github.bockets.rotationpilot.STOP";
     private final BroadcastReceiver wake = new BroadcastReceiver() {
@@ -24,7 +26,12 @@ public final class RotationService extends Service implements SharedPreferences.
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && STOP.equals(intent.getAction())) { State.setMode(this, Mode.SYSTEM); stopSelf(); return START_NOT_STICKY; }
-        startForeground(1, notification());
+        try { startForeground(1, notification()); }
+        catch (RuntimeException e) {
+            State.fail(this, "Android rejected the foreground service: " + e.getClass().getSimpleName());
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         refresh();
         return START_NOT_STICKY;
     }
@@ -39,10 +46,11 @@ public final class RotationService extends Service implements SharedPreferences.
     }
     private void refresh() {
         Mode m = State.mode(this);
-        if (m == Mode.SYSTEM || State.experimental(this)) { stopSelf(); return; }
+        if (m == Mode.SYSTEM || State.experimental(this)) { active = false; stopSelf(); return; }
         if (!Settings.canDrawOverlays(this) || !overlay.apply(m)) {
-            State.prefs(this).edit().putString(State.MODE, "SYSTEM").apply(); stopSelf(); return;
+            State.fail(this, Settings.canDrawOverlays(this) ? "Android rejected the standard overlay: " + overlay.failure() : "Overlay permission is missing."); active = false; stopSelf(); return;
         }
+        active = true;
         getSystemService(NotificationManager.class).notify(1, notification());
     }
     @Override public void onSharedPreferenceChanged(SharedPreferences p, String key) {
@@ -50,6 +58,7 @@ public final class RotationService extends Service implements SharedPreferences.
     }
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onDestroy() {
+        active = false;
         State.prefs(this).unregisterOnSharedPreferenceChangeListener(this);
         unregisterReceiver(wake);
         overlay.clear();
